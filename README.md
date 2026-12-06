@@ -33,4 +33,4 @@ Exit code is `0` on pass, `1` on any failed check, `2` when the environment cann
 
 ## Versions
 
-`gama-mandate==1.1.1`, `gama-decision-os==1.15.1`. When those change, `EXPECTED_HASH` must be updated in the same commit, or the run fails on purpose.
+`gama-mandate==1.1.1`, `gama-decision-os==3.2.0`. When those change, `EXPECTED_HASH` must be updated in the same commit, or the run fails on purpose.

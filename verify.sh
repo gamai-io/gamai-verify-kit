@@ -9,7 +9,7 @@
 # No network calls after install. No credentials. Nothing is written outside /tmp.
 set -u
 
-VERSIONS="gama-mandate==1.1.1 gama-decision-os==3.2.0"
+VERSIONS="gama-mandate==1.1.1 gama-decision-os==3.2.2"
 EXPECTED_HASH="914e147333c4d931b361e92103cd524035db66f1c7a77291cd602b17c0a900df"
 WORK="$(mktemp -d /tmp/gamai-verify.XXXXXX)"
 PY="$WORK/venv/bin/python"

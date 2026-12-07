@@ -33,4 +33,15 @@ Exit code is `0` on pass, `1` on any failed check, `2` when the environment cann
 
 ## Versions
 
-`gama-mandate==1.1.1`, `gama-decision-os==3.2.2`. When those change, `EXPECTED_HASH` must be updated in the same commit, or the run fails on purpose.
+`gama-mandate==1.1.1`, `gama-decision-os==3.2.2`, `gama-agent==0.1.2`. When those change, `EXPECTED_HASH` must be updated in the same commit, or the run fails on purpose.
+
+## What it checks now (14 lines, one command)
+
+```
+packages import · destructive request denied · replay stable across two processes
+published hash matches · mandate CLI present · corrupt document refused (exit 2)
+refusal carries a reason · gama-l CLI present · gama-l 2.1.0 reported
+a proof was written · a second process verified the receipt
+a changed amount is detected · the decision gate answers for gama-agent
+a shell tool with rm -rf is denied before it runs
+```

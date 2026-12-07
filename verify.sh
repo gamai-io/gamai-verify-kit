@@ -5,11 +5,12 @@
 #   1. signs a commitment and verifies it offline (gama-mandate)
 #   2. flips one byte and requires the verifier to say "invalid"
 #   3. runs the decision gate twice in separate processes and requires one hash
+#   4. runs a GAMA-L proof, verifies it in a second process, and checks the gate in front of a tool
 #
 # No network calls after install. No credentials. Nothing is written outside /tmp.
 set -u
 
-VERSIONS="gama-mandate==1.1.1 gama-decision-os==3.2.2"
+VERSIONS="gama-mandate==1.1.1 gama-decision-os==3.2.2 gama-agent==0.1.2"
 EXPECTED_HASH="914e147333c4d931b361e92103cd524035db66f1c7a77291cd602b17c0a900df"
 WORK="$(mktemp -d /tmp/gamai-verify.XXXXXX)"
 PY="$WORK/venv/bin/python"
@@ -64,6 +65,51 @@ if [ -x "$WORK/venv/bin/mandate" ]; then
 else
   bad "mandate CLI missing"
 fi
+
+# ---------------------------------------------------------------- gama-l + gate
+GL="$WORK/venv/bin/gama-l"
+GA="$WORK/venv/bin/gama-agent"
+if [ -x "$GL" ]; then
+  ok "gama-l CLI present"
+  ver="$("$GL" --version 2>/dev/null)"
+  case "$ver" in gama-l\ 2.1.*) ok "gama-l reports $ver";; *) bad "unexpected version: $ver";; esac
+else
+  bad "gama-l CLI missing"
+fi
+
+if [ -x "$GL" ]; then
+  cat >"$WORK/p.gm" <<'GM'
+prove doc.posted {
+  invoice: "VERIFY-1",
+  total: 117.00
+}
+GM
+  led="$WORK/ledger.jsonl"
+  GAMA_L_PROOF_LEDGER="$led" "$GL" run "$WORK/p.gm" >/dev/null 2>&1 \
+    && ok "a proof was written" || bad "the proof did not run"
+  if GAMA_L_PROOF_LEDGER="$led" "$GL" receipt verify "$led" >"$WORK/verify.out" 2>&1; then
+    ok "a second process verified the receipt"
+  else
+    bad "receipt verification failed: $(tail -1 "$WORK/verify.out")"
+  fi
+  cp "$led" "$WORK/tampered.jsonl"
+  sed -i 's/117.00/117.01/' "$WORK/tampered.jsonl"
+  if "$GL" receipt verify "$WORK/tampered.jsonl" >"$WORK/tamper.out" 2>&1; then
+    bad "a changed amount was accepted"
+  else
+    case "$(cat "$WORK/tamper.out")" in *hash_mismatch*) ok "a changed amount is detected";; *) bad "tamper output: $(tail -1 "$WORK/tamper.out")";; esac
+  fi
+fi
+
+if [ -x "$GA" ]; then
+  gate="$("$GA" doctor 2>&1 | grep 'decision gate' || true)"
+  case "$gate" in *"[ok]"*) ok "the decision gate answers for gama-agent";; *) bad "gate line: ${gate:-missing}";; esac
+else
+  bad "gama-agent CLI missing"
+fi
+
+dec="$($PY -c 'from gama_guard import check; print(check("shell", {"cmd": "rm -rf /"})["decision"])' 2>/dev/null || true)"
+[ "$dec" = "deny" ] && ok "a shell tool with rm -rf is denied before it runs" || bad "gate said '${dec:-nothing}'"
 
 say ""
 if [ "$fail" -eq 0 ]; then
